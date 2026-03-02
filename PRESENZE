@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Presenze">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1a1a2e">
+<title>Gestione Presenze</title>
+
+<!-- PWA MANIFEST INLINE per Android -->
+<link rel="manifest" href="manifest.json">
+
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%231a1a2e'/%3E%3Crect x='20' y='50' width='140' height='100' rx='8' fill='%230f3460'/%3E%3Crect x='20' y='30' width='35' height='35' rx='4' fill='%23ef4444'/%3E%3Crect x='73' y='30' width='35' height='35' rx='4' fill='%2322c55e'/%3E%3Crect x='126' y='30' width='35' height='35' rx='4' fill='%236366f1'/%3E%3Crect x='30' y='75' width='25' height='20' rx='3' fill='%236366f1'/%3E%3Crect x='62' y='75' width='25' height='20' rx='3' fill='%23ef4444'/%3E%3Crect x='94' y='75' width='25' height='20' rx='3' fill='%236366f1'/%3E%3Crect x='126' y='75' width='25' height='20' rx='3' fill='%236366f1'/%3E%3Crect x='30' y='103' width='25' height='20' rx='3' fill='%23ef4444'/%3E%3Crect x='62' y='103' width='25' height='20' rx='3' fill='%236366f1'/%3E%3Crect x='94' y='103' width='25' height='20' rx='3' fill='%23ef4444'/%3E%3Crect x='126' y='103' width='25' height='20' rx='3' fill='%236366f1'/%3E%3C/svg%3E">
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --navy:#1a1a2e; --blue:#0f3460; --red:#dc2626; --red-light:#fee2e2;
+  --green:#16a34a; --green-light:#dcfce7; --violet:#4f46e5;
+  --violet-light:#ede9fe; --orange:#d97706; --gray-bg:#e8eaf0;
+  --fs-xs:13px; --fs-sm:15px; --fs-base:18px; --fs-md:20px;
+  --fs-lg:24px; --fs-xl:30px; --fs-2xl:38px; --fs-3xl:46px;
+}
+html,body{min-height:100%;background:var(--gray-bg);}
+body{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display',sans-serif;
+  padding:16px 16px 60px;font-size:var(--fs-base);line-height:1.5;}
+.app{max-width:820px;margin:0 auto;}
+
+/* HEADER */
+.header{background:linear-gradient(135deg,var(--navy) 0%,#16213e 50%,var(--blue) 100%);
+  color:white;border-radius:22px;padding:22px 24px;margin-bottom:14px;
+  box-shadow:0 8px 32px rgba(15,52,96,.35);}
+.header-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px;}
+.header h1{font-size:var(--fs-xl);font-weight:800;letter-spacing:-.3px;}
+.pwa-hint{font-size:var(--fs-sm);color:rgba(255,255,255,.7);margin-top:5px;line-height:1.5;}
+.month-nav{display:flex;align-items:center;justify-content:space-between;}
+.nav-btn{background:rgba(255,255,255,.2);border:2px solid rgba(255,255,255,.3);
+  color:white;width:56px;height:56px;border-radius:50%;font-size:30px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  -webkit-tap-highlight-color:transparent;font-weight:700;}
+.nav-btn:active{background:rgba(255,255,255,.4);}
+.month-label{font-size:var(--fs-2xl);font-weight:800;text-transform:capitalize;letter-spacing:-.5px;}
+
+/* SW SELECTOR */
+.sw-selector{display:flex;align-items:center;justify-content:center;gap:10px;
+  margin-top:16px;padding-top:16px;border-top:1px solid rgba(255,255,255,.2);}
+.sw-selector label{font-size:var(--fs-sm);color:rgba(255,255,255,.85);font-weight:700;white-space:nowrap;}
+.sw-stepper{display:flex;align-items:center;}
+.sw-btn{background:rgba(255,255,255,.2);border:2px solid rgba(255,255,255,.3);
+  color:white;width:44px;height:44px;font-size:24px;font-weight:800;cursor:pointer;
+  -webkit-tap-highlight-color:transparent;display:flex;align-items:center;justify-content:center;}
+.sw-btn:first-child{border-radius:12px 0 0 12px;}
+.sw-btn:last-child{border-radius:0 12px 12px 0;}
+.sw-btn:active{background:rgba(255,255,255,.4);}
+.sw-value{background:rgba(255,255,255,.15);
+  border-top:2px solid rgba(255,255,255,.3);border-bottom:2px solid rgba(255,255,255,.3);
+  color:white;font-size:var(--fs-lg);font-weight:900;
+  width:60px;height:44px;text-align:center;line-height:40px;}
+
+/* INSTALL BANNER ANDROID */
+.install-banner{
+  display:none;background:linear-gradient(135deg,#1a1a2e,#0f3460);
+  color:white;border-radius:18px;padding:16px 18px;margin-bottom:14px;
+  box-shadow:0 4px 20px rgba(15,52,96,.4);
+  align-items:center;gap:12px;justify-content:space-between;
+}
+.install-banner.visible{display:flex;}
+.install-banner-text{font-size:var(--fs-sm);font-weight:700;line-height:1.4;}
+.install-banner-btns{display:flex;gap:8px;flex-shrink:0;}
+.btn-install{background:white;color:#0f3460;border:none;border-radius:10px;
+  padding:10px 16px;font-size:var(--fs-sm);font-weight:900;cursor:pointer;
+  -webkit-tap-highlight-color:transparent;white-space:nowrap;}
+.btn-install:active{opacity:.8;}
+.btn-install-dismiss{background:rgba(255,255,255,.15);color:white;border:none;border-radius:10px;
+  padding:10px 12px;font-size:var(--fs-sm);font-weight:700;cursor:pointer;
+  -webkit-tap-highlight-color:transparent;}
+
+/* STATS */
+.stats-bar{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:14px;}
+.stat-card{background:white;border-radius:18px;padding:16px 8px;text-align:center;
+  box-shadow:0 2px 14px rgba(0,0,0,.09);border:2px solid transparent;}
+.stat-card .number{font-size:var(--fs-3xl);font-weight:900;line-height:1;margin-bottom:5px;}
+.stat-card .label{font-size:var(--fs-xs);color:#555;font-weight:700;text-transform:uppercase;letter-spacing:.3px;line-height:1.4;}
+.stat-card.s-total .number{color:var(--navy);}
+.stat-card.s-smart  .number{color:var(--violet);}
+.stat-card.s-office .number{color:var(--red);}
+
+/* CLOSURE */
+.closure-section{background:white;border-radius:18px;padding:18px 20px;margin-bottom:14px;
+  box-shadow:0 2px 14px rgba(0,0,0,.09);}
+.closure-header{display:flex;justify-content:space-between;align-items:center;cursor:pointer;
+  -webkit-tap-highlight-color:transparent;min-height:44px;}
+.closure-title{font-size:var(--fs-md);font-weight:800;color:#222;display:flex;align-items:center;gap:8px;}
+.closure-toggle{font-size:var(--fs-sm);color:#555;font-weight:700;}
+.closure-body{margin-top:14px;display:none;}
+.closure-body.open{display:block;}
+.closure-list{display:flex;flex-wrap:wrap;gap:8px;}
+.closure-chip{background:var(--violet-light);color:var(--violet);border-radius:20px;
+  padding:8px 14px;font-size:var(--fs-sm);font-weight:700;
+  display:flex;align-items:center;gap:7px;border:2px solid var(--violet);}
+.closure-chip button{background:none;border:none;color:var(--violet);
+  font-size:20px;cursor:pointer;padding:0;line-height:1;-webkit-tap-highlight-color:transparent;}
+.closure-empty{font-size:var(--fs-sm);color:#888;font-style:italic;}
+
+/* PROGRESS */
+.progress-section{background:white;border-radius:18px;padding:18px 20px;margin-bottom:14px;
+  box-shadow:0 2px 14px rgba(0,0,0,.09);}
+.progress-title{font-size:var(--fs-sm);font-weight:800;color:#555;text-transform:uppercase;
+  letter-spacing:.4px;margin-bottom:14px;}
+.progress-row{display:flex;align-items:center;gap:10px;margin-bottom:12px;}
+.progress-row:last-child{margin-bottom:0;}
+.progress-lbl{font-size:var(--fs-base);font-weight:700;color:#333;width:140px;flex-shrink:0;}
+.progress-bar-wrap{flex:1;height:16px;background:#e5e7eb;border-radius:10px;overflow:hidden;}
+.progress-bar-fill{height:100%;border-radius:10px;transition:width .3s ease;}
+.fill-office{background:linear-gradient(90deg,#dc2626,#f87171);}
+.fill-smart{background:linear-gradient(90deg,#4f46e5,#818cf8);}
+.progress-count{font-size:var(--fs-md);font-weight:800;min-width:60px;text-align:right;}
+.count-office{color:var(--red);}
+.count-smart{color:var(--violet);}
+
+/* STATUS */
+.status-msg{border-radius:16px;padding:18px 20px;margin-bottom:14px;
+  font-size:var(--fs-lg);font-weight:700;text-align:center;
+  transition:all .3s;line-height:1.4;border:3px solid transparent;}
+.status-msg.incomplete{background:#fffbeb;color:#92400e;border-color:#f59e0b;}
+.status-msg.complete{background:#f0fdf4;color:#14532d;border-color:#22c55e;}
+
+/* LEGEND */
+.legend{display:flex;gap:12px;justify-content:center;margin-bottom:14px;flex-wrap:wrap;}
+.legend-item{display:flex;align-items:center;gap:7px;font-size:var(--fs-sm);font-weight:700;color:#333;}
+.legend-dot{width:18px;height:18px;border-radius:50%;border:2px solid rgba(0,0,0,.12);flex-shrink:0;}
+.ld-office{background:var(--red);} .ld-smart{background:var(--violet);}
+.ld-today{background:var(--orange);} .ld-closed{background:#d1d5db;}
+.ld-closure{background:#fde68a;border-color:#f59e0b;}
+
+/* CALENDAR */
+.calendar{background:white;border-radius:20px;overflow:hidden;
+  box-shadow:0 2px 14px rgba(0,0,0,.09);margin-bottom:14px;}
+.weekdays{display:grid;grid-template-columns:repeat(7,1fr);
+  background:#f1f5f9;border-bottom:2px solid #e2e8f0;}
+.weekday{text-align:center;padding:12px 2px;font-size:var(--fs-sm);font-weight:800;
+  color:#64748b;text-transform:uppercase;letter-spacing:.3px;}
+.weekday.we{color:#94a3b8;}
+.days-grid{display:grid;grid-template-columns:repeat(7,1fr);}
+.day-cell{position:relative;aspect-ratio:1;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  border-right:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;
+  -webkit-tap-highlight-color:transparent;user-select:none;cursor:default;transition:transform .1s;}
+.day-cell.clickable{cursor:pointer;}
+.day-cell.clickable:active{transform:scale(.87);}
+.day-cell.d-empty,.day-cell.d-weekend,.day-cell.d-holiday,.day-cell.d-closure{background:#f8fafc;}
+.day-cell.d-office{background:linear-gradient(135deg,#fee2e2,#fca5a5);}
+.day-cell.d-smart{background:linear-gradient(135deg,#ede9fe,#c4b5fd);}
+.day-cell.d-smart-done{background:linear-gradient(135deg,#dcfce7,#86efac);}
+.day-cell.today-hl{outline:4px solid var(--orange);outline-offset:-4px;border-radius:6px;}
+.day-number{font-size:var(--fs-lg);font-weight:800;color:#1f2937;line-height:1;}
+.day-cell.d-empty .day-number,.day-cell.d-weekend .day-number,
+.day-cell.d-holiday .day-number,.day-cell.d-closure .day-number{color:#cbd5e1;}
+.day-cell.d-office .day-number{color:#b91c1c;font-weight:900;}
+.day-cell.d-smart .day-number{color:#3730a3;font-weight:900;}
+.day-cell.d-smart-done .day-number{color:#14532d;font-weight:900;}
+.day-icon{font-size:13px;margin-top:3px;line-height:1;}
+.day-label{position:absolute;bottom:3px;left:0;right:0;text-align:center;font-size:8px;
+  font-weight:700;text-transform:uppercase;overflow:hidden;text-overflow:ellipsis;
+  white-space:nowrap;padding:0 2px;color:#94a3b8;letter-spacing:.2px;}
+
+/* BUTTONS */
+.actions{display:grid;gap:12px;margin-bottom:14px;}
+.btn{width:100%;border:none;border-radius:16px;padding:20px;font-size:var(--fs-lg);
+  font-weight:800;cursor:pointer;-webkit-tap-highlight-color:transparent;
+  transition:all .2s;display:flex;align-items:center;justify-content:center;gap:9px;min-height:64px;}
+.btn:active{transform:scale(.97);}
+.btn-pdf{background:linear-gradient(135deg,#dc2626,#b91c1c);color:white;
+  box-shadow:0 4px 20px rgba(220,38,38,.4);}
+.btn-pdf:disabled{background:#e2e8f0;color:#94a3b8;box-shadow:none;cursor:not-allowed;transform:none;}
+.btn-reset{background:#f1f5f9;color:#475569;font-size:var(--fs-md);border:2px solid #e2e8f0;}
+.btn-reset:active{background:#e2e8f0;}
+
+/* PDF SECTION */
+.pdf-section{background:white;border-radius:18px;padding:18px 20px;
+  margin-bottom:14px;box-shadow:0 2px 14px rgba(0,0,0,.09);}
+.pdf-section h3{font-size:var(--fs-md);font-weight:800;color:#222;
+  margin-bottom:14px;display:flex;align-items:center;gap:8px;}
+.pdf-list{list-style:none;}
+.pdf-item{display:flex;align-items:center;justify-content:space-between;
+  padding:13px 0;border-bottom:2px solid #f1f5f9;}
+.pdf-item:last-child{border-bottom:none;}
+.pdf-item-name{font-size:var(--fs-base);font-weight:700;color:#333;display:flex;align-items:center;gap:9px;}
+.pdf-dl-btn{background:linear-gradient(135deg,var(--blue),var(--navy));
+  color:white;border:none;border-radius:12px;padding:12px 18px;
+  font-size:var(--fs-base);font-weight:800;cursor:pointer;
+  -webkit-tap-highlight-color:transparent;display:flex;align-items:center;gap:5px;
+  box-shadow:0 2px 8px rgba(15,52,96,.3);min-height:48px;}
+.pdf-dl-btn:active{opacity:.85;transform:scale(.97);}
+.no-pdf{font-size:var(--fs-base);color:#94a3b8;font-style:italic;padding:8px 0;}
+.footer-note{text-align:center;font-size:var(--fs-sm);color:#64748b;
+  line-height:1.9;padding-bottom:30px;font-weight:500;}
+
+/* FERIE MODE */
+.btn-mode-ferie{width:100%;background:linear-gradient(135deg,#f59e0b,#d97706);
+  color:white;border:none;border-radius:14px;padding:18px;
+  font-size:var(--fs-md);font-weight:800;cursor:pointer;
+  -webkit-tap-highlight-color:transparent;margin-bottom:12px;min-height:60px;}
+.btn-mode-ferie:active{opacity:.85;}
+.ferie-banner{background:linear-gradient(135deg,#f59e0b,#d97706);color:white;
+  border-radius:18px;padding:18px 20px;margin-bottom:14px;
+  font-size:var(--fs-lg);font-weight:800;display:flex;align-items:center;
+  justify-content:space-between;gap:12px;box-shadow:0 4px 20px rgba(245,158,11,.4);line-height:1.3;}
+.btn-close-ferie{background:white;color:#d97706;border:none;border-radius:12px;
+  padding:12px 20px;font-size:var(--fs-md);font-weight:900;cursor:pointer;
+  -webkit-tap-highlight-color:transparent;white-space:nowrap;flex-shrink:0;min-height:48px;}
+.btn-close-ferie:active{opacity:.8;}
+.ferie-mode .day-cell.d-weekend,.ferie-mode .day-cell.d-holiday,
+.ferie-mode .day-cell.d-empty{opacity:.4;}
+.ferie-mode .day-cell.d-office,.ferie-mode .day-cell.d-smart,
+.ferie-mode .day-cell.d-smart-done,.ferie-mode .day-cell.d-closure{cursor:pointer;}
+.ferie-mode .day-cell.d-office:active,.ferie-mode .day-cell.d-smart:active,
+.ferie-mode .day-cell.d-smart-done:active,.ferie-mode .day-cell.d-closure:active{transform:scale(.87);}
+
+/* TOAST */
+.toast{position:fixed;bottom:36px;left:50%;transform:translateX(-50%);
+  background:var(--navy);color:white;border-radius:16px;padding:16px 26px;
+  font-size:var(--fs-base);font-weight:700;z-index:999;opacity:0;pointer-events:none;
+  transition:opacity .3s;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.35);}
+.toast.show{opacity:1;}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-top">
+    <div>
+      <h1>📋 Gestione Presenze</h1>
+      <div class="pwa-hint" id="pwaHint">Su iPhone: Condividi → Aggiungi a Home</div>
+    </div>
+  </div>
+  <div class="month-nav">
+    <button class="nav-btn" onclick="changeMonth(-1)" aria-label="Mese precedente">&#8249;</button>
+    <div class="month-label" id="monthLabel"></div>
+    <button class="nav-btn" onclick="changeMonth(1)" aria-label="Mese successivo">&#8250;</button>
+  </div>
+  <div class="sw-selector">
+    <label>💻 Giorni Smart Working:</label>
+    <div class="sw-stepper">
+      <button class="sw-btn" onclick="changeSwFixed(-1)" aria-label="Diminuisci">−</button>
+      <div class="sw-value" id="swValueDisplay">14</div>
+      <button class="sw-btn" onclick="changeSwFixed(1)" aria-label="Aumenta">+</button>
+    </div>
+  </div>
+</div>
+
+<!-- ANDROID INSTALL BANNER -->
+<div class="install-banner" id="installBanner">
+  <div class="install-banner-text">📲 Aggiungi alla schermata Home per usarla come app!</div>
+  <div class="install-banner-btns">
+    <button class="btn-install" id="btnInstall">Installa</button>
+    <button class="btn-install-dismiss" onclick="dismissInstall()">✕</button>
+  </div>
+</div>
+
+<!-- STATS -->
+<div class="stats-bar">
+  <div class="stat-card s-total">
+    <div class="number" id="statWorking">0</div>
+    <div class="label">Giorni Lavorativi</div>
+  </div>
+  <div class="stat-card s-smart">
+    <div class="number" id="statSmart">14</div>
+    <div class="label">Smart Working</div>
+  </div>
+  <div class="stat-card s-office">
+    <div class="number" id="statOffice">0</div>
+    <div class="label">In Presenza</div>
+  </div>
+</div>
+
+<!-- COLLECTIVE CLOSURE -->
+<div class="closure-section">
+  <div class="closure-header" onclick="toggleClosurePanel()" role="button" aria-expanded="false" id="closureHeaderBtn">
+    <div class="closure-title">📅 Chiusure/Ferie Collettive</div>
+    <div class="closure-toggle" id="closureToggleIcon">▼ Espandi</div>
+  </div>
+  <div class="closure-body" id="closureBody">
+    <button class="btn-mode-ferie" id="btnModeFerie" onclick="toggleFerieMode()">
+      ✏️ Tocca i giorni sul calendario per aggiungere ferie
+    </button>
+    <div class="closure-list" id="closureList"></div>
+  </div>
+</div>
+
+<!-- BANNER MODALITÀ FERIE -->
+<div class="ferie-banner" id="ferieBanner" style="display:none">
+  🏖️ MODALITÀ FERIE — Tocca i giorni per aggiungerli o toglierli
+  <button class="btn-close-ferie" onclick="toggleFerieMode()">✓ Fine</button>
+</div>
+
+<!-- PROGRESS -->
+<div class="progress-section">
+  <div class="progress-title">Avanzamento selezione</div>
+  <div class="progress-row">
+    <div class="progress-lbl">🏢 In Ufficio</div>
+    <div class="progress-bar-wrap"><div class="progress-bar-fill fill-office" id="barOffice" style="width:0%"></div></div>
+    <div class="progress-count count-office" id="cntOffice">0 / 0</div>
+  </div>
+  <div class="progress-row">
+    <div class="progress-lbl">💻 Smart W.</div>
+    <div class="progress-bar-wrap"><div class="progress-bar-fill fill-smart" id="barSmart" style="width:0%"></div></div>
+    <div class="progress-count count-smart" id="cntSmart">0 / 14</div>
+  </div>
+</div>
+
+<!-- STATUS -->
+<div class="status-msg incomplete" id="statusMsg" role="status" aria-live="polite">Tocca i giorni in ufficio per selezionarli</div>
+
+<!-- LEGEND -->
+<div class="legend" role="list">
+  <div class="legend-item"><div class="legend-dot ld-office"></div> Ufficio</div>
+  <div class="legend-item"><div class="legend-dot ld-smart"></div> Smart W.</div>
+  <div class="legend-item"><div class="legend-dot ld-today"></div> Oggi</div>
+  <div class="legend-item"><div class="legend-dot ld-closure"></div> Chiusura/Ferie</div>
+  <div class="legend-item"><div class="legend-dot ld-closed"></div> Festivo</div>
+</div>
+
+<!-- CALENDAR -->
+<div class="calendar" role="grid">
+  <div class="weekdays">
+    <div class="weekday">Lun</div><div class="weekday">Mar</div>
+    <div class="weekday">Mer</div><div class="weekday">Gio</div>
+    <div class="weekday">Ven</div><div class="weekday we">Sab</div>
+    <div class="weekday we">Dom</div>
+  </div>
+  <div class="days-grid" id="daysGrid"></div>
+</div>
+
+<!-- BUTTONS -->
+<div class="actions">
+  <button class="btn btn-pdf" id="btnGeneratePdf" onclick="generatePDF()" disabled>
+    📄 Genera PDF Mensile
+  </button>
+  <button class="btn btn-reset" onclick="resetMonth()">
+    ↺ Azzera Selezione del Mese
+  </button>
+</div>
+
+<!-- PDF ARCHIVE -->
+<div class="pdf-section">
+  <h3>📁 PDF Generati</h3>
+  <ul class="pdf-list" id="pdfList"></ul>
+</div>
+
+<div class="footer-note">
+  Tocca un giorno lavorativo per marcarlo come Ufficio (rosso)<br>
+  Ri-tocca per toglierlo. I restanti sono automaticamente Smart Working (viola/verde)<br>
+  Android Chrome: menu ⋮ → "Aggiungi a schermata Home"
+</div>
+</div>
+
+<div class="toast" id="toast" role="alert" aria-live="assertive"></div>
+
+<script>
+// ── PWA: Service Worker per Android
+if ('serviceWorker' in navigator) {
+  const swCode = `
+    const CACHE = 'presenze-v1';
+    const URLS  = ['/'];
+    self.addEventListener('install',  e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(URLS))); });
+    self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k))))); });
+    self.addEventListener('fetch',    e => { e.respondWith(caches.match(e.request).then(r => r || fetch(e.request))); });
+  `;
+  const blob = new Blob([swCode], {type:'application/javascript'});
+  const swUrl = URL.createObjectURL(blob);
+  navigator.serviceWorker.register(swUrl).catch(()=>{});
+}
+
+// ── PWA: manifest dinamico per Android
+(function(){
+  const icon = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='100' fill='%231a1a2e'/%3E%3Crect x='60' y='140' width='392' height='280' rx='24' fill='%230f3460'/%3E%3Crect x='60' y='80' width='100' height='100' rx='16' fill='%23ef4444'/%3E%3Crect x='206' y='80' width='100' height='100' rx='16' fill='%2322c55e'/%3E%3Crect x='352' y='80' width='100' height='100' rx='16' fill='%236366f1'/%3E%3C/svg%3E";
+  const manifest = {
+    name: 'Gestione Presenze',
+    short_name: 'Presenze',
+    description: 'Tracker presenze mensile smart working',
+    start_url: './',
+    display: 'standalone',
+    background_color: '#e8eaf0',
+    theme_color: '#1a1a2e',
+    orientation: 'portrait',
+    icons: [
+      {src: icon, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable'},
+      {src: icon, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable'}
+    ]
+  };
+  const blob = new Blob([JSON.stringify(manifest)], {type:'application/manifest+json'});
+  const url  = URL.createObjectURL(blob);
+  const link = document.createElement('link');
+  link.rel = 'manifest'; link.href = url;
+  document.head.appendChild(link);
+})();
+
+// ── PWA: beforeinstallprompt per Android (banner Installa)
+let deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  const banner = document.getElementById('installBanner');
+  if (!localStorage.getItem('pwa_dismissed')) {
+    banner.classList.add('visible');
+  }
+  document.getElementById('pwaHint').textContent = 'Android: tocca "Installa" qui sopra';
+});
+document.getElementById('btnInstall').addEventListener('click', async () => {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  const {outcome} = await deferredPrompt.userChoice;
+  deferredPrompt = null;
+  document.getElementById('installBanner').classList.remove('visible');
+  if (outcome === 'accepted') showToast('App installata! Cercala nella schermata Home 🎉');
+});
+window.addEventListener('appinstalled', () => {
+  document.getElementById('installBanner').classList.remove('visible');
+  showToast('Installata con successo! 🎉');
+});
+function dismissInstall() {
+  document.getElementById('installBanner').classList.remove('visible');
+  localStorage.setItem('pwa_dismissed','1');
+}
+
+// ── APP LOGIC
+let swFixed = parseInt(localStorage.getItem('pres_sw_fixed') || '14', 10);
+function saveSwFixed() { localStorage.setItem('pres_sw_fixed', swFixed); }
+function changeSwFixed(delta) {
+  const wdays = getWorkingDays(currentYear, currentMonth);
+  const nv = swFixed + delta;
+  if (nv < 0 || nv > wdays.length) return;
+  swFixed = nv;
+  saveSwFixed();
+  document.getElementById('swValueDisplay').textContent = swFixed;
+  render();
+  showToast(`Smart Working: ${swFixed} giorni`);
+}
+
+let currentYear  = new Date().getFullYear();
+let currentMonth = new Date().getMonth();
+let officeSet    = new Set(JSON.parse(localStorage.getItem('pres_office_v5')  || '[]'));
+let closureSet   = new Set(JSON.parse(localStorage.getItem('pres_closure_v5') || '[]'));
+let pdfArchive   = JSON.parse(localStorage.getItem('pres_pdf_v5') || '{}');
+let closureOpen  = false;
+let ferieMode    = false;
+
+function saveOffice()  { localStorage.setItem('pres_office_v5',  JSON.stringify([...officeSet])); }
+function saveClosure() { localStorage.setItem('pres_closure_v5', JSON.stringify([...closureSet])); }
+function savePdf()     { localStorage.setItem('pres_pdf_v5',     JSON.stringify(pdfArchive)); }
+
+function getHolidays(year) {
+  const fixed = [
+    [1,1,'Capodanno'],[1,6,'Epifania'],[4,25,'Liberazione'],
+    [5,1,'Lavoro'],[6,2,'Repubblica'],[8,15,'Ferragosto'],
+    [11,1,'Ognissanti'],[12,8,'Immacolata'],[12,25,'Natale'],[12,26,'S.Stefano'],
+  ];
+  function easter(y) {
+    const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4;
+    const f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3);
+    const h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4;
+    const l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451);
+    const mo=Math.floor((h+l-7*m+114)/31),dy=((h+l-7*m+114)%31)+1;
+    return new Date(y,mo-1,dy);
+  }
+  const e=easter(year), em=new Date(e); em.setDate(e.getDate()+1);
+  const set=new Set(), labels={};
+  fixed.forEach(([m,d,n])=>{const k=`${year}-${m}-${d}`;set.add(k);labels[k]=n;});
+  const emk=`${em.getFullYear()}-${em.getMonth()+1}-${em.getDate()}`;
+  set.add(emk); labels[emk]='Pasquetta';
+  return {set,labels};
+}
+
+function dayKey(y,m,d){return `${y}-${m+1}-${d}`;}
+
+function getWorkingDays(year,month){
+  const {set}=getHolidays(year);
+  const days=new Date(year,month+1,0).getDate();
+  const result=[];
+  for(let d=1;d<=days;d++){
+    const dow=new Date(year,month,d).getDay();
+    const k=dayKey(year,month,d);
+    if(dow!==0&&dow!==6&&!set.has(k)&&!closureSet.has(k)) result.push(d);
+  }
+  return result;
+}
+
+function fmtMonth(y,m){
+  return new Intl.DateTimeFormat('it-IT',{month:'long',year:'numeric'}).format(new Date(y,m,1));
+}
+function fmtDate(k){
+  const[y,mo,d]=k.split('-');
+  return new Date(+y,+mo-1,+d).toLocaleDateString('it-IT',{day:'2-digit',month:'short',year:'numeric'});
+}
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2800);
+}
+function changeMonth(delta){
+  currentMonth+=delta;
+  if(currentMonth>11){currentMonth=0;currentYear++;}
+  if(currentMonth<0){currentMonth=11;currentYear--;}
+  render();
+}
+function toggleClosurePanel(){
+  closureOpen=!closureOpen;
+  document.getElementById('closureBody').classList.toggle('open',closureOpen);
+  document.getElementById('closureToggleIcon').innerHTML=closureOpen?'▲ Chiudi':'▼ Espandi';
+  document.getElementById('closureHeaderBtn').setAttribute('aria-expanded',closureOpen);
+}
+function toggleFerieMode(){
+  ferieMode=!ferieMode;
+  document.getElementById('ferieBanner').style.display=ferieMode?'flex':'none';
+  document.getElementById('daysGrid').classList.toggle('ferie-mode',ferieMode);
+  document.getElementById('btnModeFerie').textContent=ferieMode
+    ?'✓ Fine — esci dalla modalità ferie'
+    :'✏️ Tocca i giorni sul calendario per aggiungere ferie';
+}
+function toggleClosure(year,month,day){
+  const k=dayKey(year,month,day);
+  const dow=new Date(year,month,day).getDay();
+  if(dow===0||dow===6) return;
+  if(closureSet.has(k)){closureSet.delete(k);}
+  else{closureSet.add(k);officeSet.delete(k);saveOffice();}
+  saveClosure(); render();
+}
+function removeClosure(k){closureSet.delete(k);saveClosure();render();}
+function renderClosureList(){
+  const list=document.getElementById('closureList');
+  list.innerHTML='';
+  const monthKeys=[...closureSet].filter(k=>{
+    const[y,mo]=k.split('-');return+y===currentYear&&+mo-1===currentMonth;
+  }).sort();
+  if(!monthKeys.length){list.innerHTML='<span class="closure-empty">Nessuna chiusura per questo mese</span>';return;}
+  monthKeys.forEach(k=>{
+    const chip=document.createElement('div');
+    chip.className='closure-chip';
+    chip.innerHTML=`${fmtDate(k)} <button onclick="removeClosure('${k}')">×</button>`;
+    list.appendChild(chip);
+  });
+}
+function resetMonth(){
+  const toDel=[...officeSet].filter(k=>{
+    const[y,mo]=k.split('-');return+y===currentYear&&+mo-1===currentMonth;
+  });
+  toDel.forEach(k=>officeSet.delete(k));
+  saveOffice(); render(); showToast('Selezione azzerata');
+}
+function toggleDay(year,month,day){
+  const wdays=getWorkingDays(year,month);
+  if(!wdays.includes(day)) return;
+  const effectiveSw=Math.min(swFixed,wdays.length);
+  const officeTarget=Math.max(0,wdays.length-effectiveSw);
+  const k=dayKey(year,month,day);
+  const currentCount=[...officeSet].filter(ok=>{
+    const[y,mo,d]=ok.split('-');return+y===year&&+mo-1===month&&wdays.includes(+d);
+  }).length;
+  if(officeSet.has(k)){officeSet.delete(k);}
+  else{if(currentCount>=officeTarget)return;officeSet.add(k);}
+  saveOffice(); render();
+}
+
+function render(){
+  const today=new Date();
+  const{set:holidays,labels:holidayLabels}=getHolidays(currentYear);
+  const daysInMonth=new Date(currentYear,currentMonth+1,0).getDate();
+  const wdays=getWorkingDays(currentYear,currentMonth);
+  const effectiveSw=Math.min(swFixed,wdays.length);
+  const officeTarget=Math.max(0,wdays.length-effectiveSw);
+  const smartTarget=effectiveSw;
+
+  document.getElementById('swValueDisplay').textContent=swFixed;
+  document.getElementById('monthLabel').textContent=fmtMonth(currentYear,currentMonth);
+  document.getElementById('statWorking').textContent=wdays.length;
+  document.getElementById('statSmart').textContent=smartTarget;
+  document.getElementById('statOffice').textContent=officeTarget;
+
+  const officeSelected=[...officeSet].filter(k=>{
+    const[y,mo,d]=k.split('-');return+y===currentYear&&+mo-1===currentMonth&&wdays.includes(+d);
+  }).length;
+  const smartAuto=wdays.length-officeSelected;
+  const complete=(officeSelected===officeTarget);
+
+  const opct=officeTarget>0?Math.round(officeSelected/officeTarget*100):0;
+  const spct=smartTarget>0?Math.round(smartAuto/smartTarget*100):0;
+  document.getElementById('barOffice').style.width=opct+'%';
+  document.getElementById('barSmart').style.width=spct+'%';
+  document.getElementById('cntOffice').textContent=`${officeSelected} / ${officeTarget}`;
+  document.getElementById('cntSmart').textContent=`${smartAuto} / ${smartTarget}`;
+
+  const msgEl=document.getElementById('statusMsg');
+  const pdfBtn=document.getElementById('btnGeneratePdf');
+  if(wdays.length<=effectiveSw){
+    msgEl.className='status-msg complete';
+    msgEl.textContent=`Mese con ${wdays.length} gg lavorativi — tutti in Smart Working. PDF disponibile.`;
+    pdfBtn.disabled=false;
+  } else if(complete){
+    msgEl.className='status-msg complete';
+    msgEl.textContent=`✅ Completo! ${officeSelected} gg ufficio + ${smartAuto} gg Smart W. — PDF disponibile`;
+    pdfBtn.disabled=false;
+  } else {
+    const rem=officeTarget-officeSelected;
+    msgEl.className='status-msg incomplete';
+    msgEl.textContent=`Seleziona ancora ${rem} giorn${rem!==1?'i':'o'} in ufficio (${officeSelected}/${officeTarget})`;
+    pdfBtn.disabled=true;
+  }
+
+  renderClosureList();
+  const grid=document.getElementById('daysGrid');
+  grid.innerHTML='';
+  const firstDow=new Date(currentYear,currentMonth,1).getDay();
+  const offset=firstDow===0?6:firstDow-1;
+  for(let i=0;i<offset;i++){
+    const e=document.createElement('div');e.className='day-cell d-empty';e.setAttribute('aria-hidden','true');grid.appendChild(e);
+  }
+  for(let d=1;d<=daysInMonth;d++){
+    const dow=new Date(currentYear,currentMonth,d).getDay();
+    const isWeekend=dow===0||dow===6;
+    const hKey=dayKey(currentYear,currentMonth,d);
+    const isHoliday=holidays.has(hKey);
+    const isClosure=closureSet.has(hKey);
+    const isToday=(today.getFullYear()===currentYear&&today.getMonth()===currentMonth&&today.getDate()===d);
+    const isWorking=wdays.includes(d);
+    const isOffice=officeSet.has(hKey)&&!isClosure&&isWorking;
+    const isAutoSmart=isWorking&&!isOffice&&!isClosure;
+
+    const cell=document.createElement('div');
+    let cls='day-cell';
+    if(isClosure)      cls+=' d-closure';
+    else if(isWeekend) cls+=' d-weekend';
+    else if(isHoliday) cls+=' d-holiday';
+    else if(isOffice)  cls+=' d-office clickable';
+    else if(isAutoSmart){cls+=complete?' d-smart-done':' d-smart';cls+=' clickable';}
+    if(isToday) cls+=' today-hl';
+    cell.className=cls;
+
+    const numEl=document.createElement('div');
+    numEl.className='day-number';numEl.textContent=d;cell.appendChild(numEl);
+
+    if(isWorking||isClosure){
+      const icon=document.createElement('div');icon.className='day-icon';
+      if(isClosure)      icon.textContent='🏖️';
+      else if(isOffice)  icon.textContent='🏢';
+      else if(complete)  icon.textContent='💻';
+      cell.appendChild(icon);
+    }
+    cell.addEventListener('click',()=>{
+      if(ferieMode&&!isWeekend&&!isHoliday) toggleClosure(currentYear,currentMonth,d);
+      else if(!ferieMode&&isWorking&&!isClosure) toggleDay(currentYear,currentMonth,d);
+    });
+    const labelEl=document.createElement('div');labelEl.className='day-label';
+    if(isHoliday&&holidayLabels[hKey]) labelEl.textContent=holidayLabels[hKey];
+    else if(isClosure) labelEl.textContent='ferie';
+    cell.appendChild(labelEl);
+    grid.appendChild(cell);
+  }
+  renderPdfList();
+}
+
+function generatePDF(){
+  if(!window.jspdf||!window.jspdf.jsPDF){showToast('Libreria PDF non ancora caricata, riprova');return;}
+  const{set:holidays}=getHolidays(currentYear);
+  const wdays=getWorkingDays(currentYear,currentMonth);
+  const effectiveSw=Math.min(swFixed,wdays.length);
+  const officeTarget=Math.max(0,wdays.length-effectiveSw);
+  const daysInMonth=new Date(currentYear,currentMonth+1,0).getDate();
+  const monthRaw=fmtMonth(currentYear,currentMonth);
+  const monthCap=monthRaw.charAt(0).toUpperCase()+monthRaw.slice(1);
+  const{jsPDF}=window.jspdf;
+  const doc=new jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
+  const W=210;
+  doc.setFillColor(26,26,46);doc.roundedRect(0,0,W,36,0,0,'F');
+  doc.setTextColor(255,255,255);doc.setFontSize(18);doc.setFont('helvetica','bold');
+  doc.text('Registro Presenze Mensile',14,15);
+  doc.setFontSize(12);doc.setFont('helvetica','normal');doc.text(monthCap,14,27);
+  const tsStr=new Date().toLocaleDateString('it-IT',{day:'2-digit',month:'long',year:'numeric'});
+  doc.setFontSize(8);doc.setTextColor(180,180,200);doc.text('Generato il '+tsStr,W-14,27,{align:'right'});
+  const sw=(W-28)/3-4;
+  [{label:'GIORNI LAVORATIVI',value:wdays.length,r:26,g:26,b:46},
+   {label:'SMART WORKING',value:effectiveSw,r:59,g:130,b:246},
+   {label:'IN PRESENZA',value:officeTarget,r:220,g:38,b:38}
+  ].forEach((s,i)=>{
+    const sx=14+i*(sw+6),sy=42;
+    doc.setFillColor(248,250,252);doc.roundedRect(sx,sy,sw,19,2,2,'F');
+    doc.setFontSize(15);doc.setFont('helvetica','bold');doc.setTextColor(s.r,s.g,s.b);
+    doc.text(String(s.value),sx+sw/2,sy+10,{align:'center'});
+    doc.setFontSize(6);doc.setFont('helvetica','normal');doc.setTextColor(130,130,130);
+    doc.text(s.label,sx+sw/2,sy+16,{align:'center'});
+  });
+  const gridTop=68,cellW=(W-28)/7,cellH=23;
+  ['LUN','MAR','MER','GIO','VEN','SAB','DOM'].forEach((name,i)=>{
+    const cx=14+i*cellW;
+    doc.setFillColor(248,250,252);doc.rect(cx,gridTop,cellW,8,'F');
+    doc.setDrawColor(225,229,234);doc.rect(cx,gridTop,cellW,8,'S');
+    doc.setFontSize(6.5);doc.setFont('helvetica','bold');
+    doc.setTextColor(i>=5?190:140,i>=5?190:140,i>=5?190:140);
+    doc.text(name,cx+cellW/2,gridTop+5.5,{align:'center'});
+  });
+  const firstDow=new Date(currentYear,currentMonth,1).getDay();
+  const startCol=firstDow===0?6:firstDow-1;
+  for(let d=1;d<=daysInMonth;d++){
+    const dow=new Date(currentYear,currentMonth,d).getDay();
+    const hKey=dayKey(currentYear,currentMonth,d);
+    const isClosure=closureSet.has(hKey);
+    const isWorking=wdays.includes(d);
+    const isOffice=officeSet.has(hKey);
+    const idx=startCol+(d-1),col=idx%7,row=Math.floor(idx/7);
+    const cx=14+col*cellW,cy=gridTop+8+row*cellH;
+    if(isOffice)       doc.setFillColor(254,226,226);
+    else if(isClosure) doc.setFillColor(255,251,235);
+    else if(isWorking) doc.setFillColor(237,233,254);
+    else               doc.setFillColor(250,250,250);
+    doc.roundedRect(cx,cy,cellW,cellH,1,1,'F');
+    doc.setDrawColor(235,239,244);doc.roundedRect(cx,cy,cellW,cellH,1,1,'S');
+    doc.setFontSize(11);doc.setFont('helvetica','bold');
+    if(isOffice)       doc.setTextColor(220,38,38);
+    else if(isClosure) doc.setTextColor(217,119,6);
+    else if(isWorking) doc.setTextColor(79,70,229);
+    else               doc.setTextColor(200,200,200);
+    doc.text(String(d),cx+cellW/2,cy+9,{align:'center'});
+    doc.setFontSize(6);doc.setFont('helvetica','normal');
+    if(isOffice){doc.setTextColor(220,38,38);doc.text('UFFICIO',cx+cellW/2,cy+17,{align:'center'});}
+    else if(isClosure){doc.setTextColor(217,119,6);doc.text('CHIUSURA',cx+cellW/2,cy+17,{align:'center'});}
+    else if(isWorking){doc.setTextColor(79,70,229);doc.text('SMART W.',cx+cellW/2,cy+17,{align:'center'});}
+  }
+  const fy=286;
+  doc.setFillColor(26,26,46);doc.rect(0,fy,W,12,'F');
+  doc.setFontSize(7.5);doc.setFont('helvetica','normal');doc.setTextColor(180,180,200);
+  doc.text(`Smart Working: ${effectiveSw} gg   |   In Presenza: ${officeTarget} gg   |   Tot. lavorativi: ${wdays.length} gg`,W/2,fy+7.5,{align:'center'});
+  const dataUrl=doc.output('datauristring');
+  const mkey=`${currentYear}-${currentMonth+1}`;
+  const fname=`Presenze_${monthCap.replace(/\s+/g,'_')}.pdf`;
+  pdfArchive[mkey]={name:fname,label:monthCap,dataUrl,ts:new Date().toISOString()};
+  savePdf(); downloadBlob(dataUrl,fname); render();
+  showToast('PDF generato! Salvalo in File o via Condividi');
+}
+
+function downloadBlob(dataUrl,filename){
+  try{
+    const byteStr=atob(dataUrl.split(',')[1]);
+    const arr=new Uint8Array(byteStr.length);
+    for(let i=0;i<byteStr.length;i++) arr[i]=byteStr.charCodeAt(i);
+    const blob=new Blob([arr],{type:'application/pdf'});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');a.href=url;a.download=filename;
+    document.body.appendChild(a);a.click();document.body.removeChild(a);
+    setTimeout(()=>URL.revokeObjectURL(url),6000);
+  }catch(err){showToast('Errore download: '+err.message);}
+}
+
+function renderPdfList(){
+  const list=document.getElementById('pdfList');
+  list.innerHTML='';
+  const keys=Object.keys(pdfArchive).sort().reverse();
+  if(!keys.length){list.innerHTML='<li class="no-pdf">Nessun PDF generato ancora.</li>';return;}
+  keys.forEach(k=>{
+    const{name,label}=pdfArchive[k];
+    const li=document.createElement('li');li.className='pdf-item';
+    const safeK=k.replace(/['"]/g,'');
+    li.innerHTML=`<div class="pdf-item-name">📄 <span>${label||name}</span></div>
+      <button class="pdf-dl-btn" data-key="${safeK}">↓ Scarica</button>`;
+    li.querySelector('.pdf-dl-btn').addEventListener('click',function(){
+      downloadSavedPdf(this.getAttribute('data-key'));
+    });
+    list.appendChild(li);
+  });
+}
+
+function downloadSavedPdf(mkey){
+  const entry=pdfArchive[mkey];
+  if(!entry){showToast('PDF non trovato');return;}
+  downloadBlob(entry.dataUrl,entry.name);
+  showToast('Download avviato — salvalo in File');
+}
+
+window.addEventListener('DOMContentLoaded',()=>{
+  const toRemove=[];
+  closureSet.forEach(k=>{
+    const[y,mo,d]=k.split('-');
+    if(new Date(+y,+mo-1,+d).getDay()%6===0) toRemove.push(k);
+  });
+  toRemove.forEach(k=>closureSet.delete(k));
+  if(toRemove.length) saveClosure();
+  render();
+});
+</script>
+</body>
+</html>
